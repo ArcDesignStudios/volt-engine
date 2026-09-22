@@ -9,7 +9,7 @@
 #include <memory>
 #include <string>
 
-struct GLFWwindow;
+#include "GLFW/glfw3.h"
 
 namespace volt::core {
 
@@ -20,25 +20,40 @@ namespace volt::core {
         std::string title;
     };
 
-    // window class
+    // data struct which contains a window's state
+    struct WindowState {
+        int width;
+        int height;
+        std::string title;
+    };
+
     class Window
     {
         private:
-            GLFWwindow* m_window = nullptr;
-            std::string m_windowTitle = "";
-            Window(GLFWwindow* window, std::string windowTitle);
+
+            WindowState m_state;
+            GLFWwindow* m_handle = nullptr;
+
+            Window(GLFWwindow* window, const WindowDescriptor& desc);
 
         public:
+
             ~Window();
-            static std::unique_ptr<Window> create(const WindowDescriptor& dec); // factory method
+
+            // Creates a Window object with a WindowDescriptor and returns a unique_ptr to the object
+            static std::unique_ptr<Window> create(const WindowDescriptor& dec);
         
+            // Returns a boolean based on if the window should close, true = yes and false = no
             bool shouldClose() const;
+
+            // Parses events of the window
             void pollEvents();
 
-            GLFWwindow* getNativeHandle() const
-            {
-                return m_window;
-            }
+            // Returns the native OS handle of the parent window
+            [[nodiscard]] void* getNativeHandle() const;
+
+            // Returns a data struct contaning the state and the window
+            [[nodiscard]] const WindowState& getWindowState() const;
     };
 
 }

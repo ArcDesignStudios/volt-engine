@@ -1,31 +1,46 @@
 #include "volt/core/window.hpp"
 #include "volt/core/log.hpp"
-#include "GLFW/glfw3.h"
+
+// enable platform specfic getters for glfw
+#if defined(_WIN32)
+    #define GLFW_EXPOSE_NATIVE_WIN32
+#elif defined(__APPLE__)
+    #define GLFW_EXPOSE_NATIVE_COCOA
+#elif defined(__linux__)
+    #define GLFW_EXPOSE_NATIVE_X11
+    // #define GLFW_EXPOSE_NATIVE_WAYLAND // uncomment if targeting Wayland
+#endif
+
+#include "GLFW/glfw3native.h"
 
 namespace volt::core {
 
-    Window::Window(GLFWwindow* window, std::string windowTitle)
+    Window::Window(GLFWwindow* window, const WindowDescriptor& desc)
     {
-        m_window = window;
-        m_windowTitle = windowTitle;
+        m_handle = window;
+        
+        // Set up state
+        m_state.title  = desc.title;
+        m_state.width = desc.width;
+        m_state.height = desc.height;
 
         Logger::log(
             LogType::Info,
             false,
             "Created window of title `{}`",
-            windowTitle
+            m_state.title
         );
     }
 
     Window::~Window()
     {
-        if (m_window) {
-            glfwDestroyWindow(m_window);
+        if (m_handle) {
+            glfwDestroyWindow(m_handle);
         }
-        Logger::log(LogType::Info, false, "Destroying window of title `{}` ...", m_windowTitle);
+        Logger::log(LogType::Info, false, "Destroying window of title `{}` ...", m_state.title);
         glfwTerminate();
     }
-
+    
     std::unique_ptr<Window> Window::create(const WindowDescriptor& desc)
     {
         if (!glfwInit()) {
@@ -47,25 +62,45 @@ namespace volt::core {
             Logger::log(
                 LogType::Error,
                 false,
-                "Creation of window with title `{}` failed",
+"Creation of window with title `{}` failed",
                 desc.title
             );
             glfwTerminate();
             return nullptr;
         }
 
-        return std::unique_ptr<Window>(new Window(c_window, desc.title));
+        return std::unique_ptr<Window>(new Window(c_window, desc));
     }
 
     bool Window::shouldClose() const
     {
-        return glfwWindowShouldClose(m_window);
+        return glfwWindowShouldClose(m_handle);
     }
 
     void Window::pollEvents()
     {
         glfwPollEvents();
     }
-    
 
+    void* Window::getNativeHandle() const
+    {
+        if (!m_handle) {
+            return nullptr;
+        }
+
+        #if defined(_WIN32)
+            return static_cast<void*>(glfwGetWin32Window(m_handle));
+        #elif defined(__APPLE__)
+            return static_cast<void*>(glfwGetCocoaWindow(m_handle));
+        #elif defined(__linux__)
+            return reinterpret_cast<void*>(glfwGetX11Window(m_handle));
+        #else
+            return nullptr;
+        #endif
+    }
+
+    const WindowState& Window::getWindowState() const
+    {
+        return m_state;
+    }
 }
