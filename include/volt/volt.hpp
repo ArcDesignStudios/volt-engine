@@ -7,5 +7,10 @@
 
 // Core
 
-#include "volt/core/window.hpp"
-#include "volt/core/log.hpp"
+#include "core/log.hpp"
+#include "core/window.hpp"
+
+// Graphics
+//
+#include "graphics/renderer.hpp"
+

@@ -11,7 +11,8 @@
     // #define GLFW_EXPOSE_NATIVE_WAYLAND // uncomment if targeting Wayland
 #endif
 
-#include "GLFW/glfw3native.h"
+#include <GLFW/glfw3.h>
+#include <GLFW/glfw3native.h>
 
 namespace volt::core {
 
@@ -27,8 +28,10 @@ namespace volt::core {
         Logger::log(
             LogType::Info,
             false,
-            "Created window of title `{}`",
-            m_state.title
+            "Created window of title `{}` with dimensions {}x{}",
+            m_state.title,
+            m_state.width,
+            m_state.height
         );
     }
 

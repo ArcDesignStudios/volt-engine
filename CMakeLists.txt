@@ -6,21 +6,30 @@ set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
 
+set(BGFX_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BGFX_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+set(BGFX_INSTALL OFF CACHE BOOL "" FORCE)
+
 add_subdirectory(external/glm)
 add_subdirectory(external/glfw)
-
 add_subdirectory(external/bgfx)
 
 add_library(volt-engine
     # Core
     src/core/window.cpp
+
+    # Graphics
+    src/graphics/renderer.cpp
 )
 
-# public headers are available to the engine and anything linking against it
 target_include_directories(volt-engine
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/glm/glm
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/bgfx/bgfx/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/bgfx/bx/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/bgfx/bimg/include
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
