@@ -16,9 +16,11 @@ add_subdirectory(external/bgfx)
 
 add_library(volt-engine
     # Core
+
     src/core/window.cpp
 
     # Graphics
+
     src/graphics/renderer.cpp
 )
 

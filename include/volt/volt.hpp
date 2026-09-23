@@ -11,6 +11,7 @@
 #include "core/window.hpp"
 
 // Graphics
-//
-#include "graphics/renderer.hpp"
 
+#include "graphics/renderer.hpp"
+#include "graphics/vertex.hpp"
+#include "graphics/resource_manager.hpp"
