@@ -8,12 +8,12 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
+#include "volt/graphics/render_command.hpp"
 #include "volt/graphics/resource_manager.hpp"
 
 // forward declares
-
-struct GLFWwindow;
 
 namespace volt::core {
     class Window;
@@ -25,6 +25,7 @@ namespace volt::graphics {
     // data struct to pass when creating a renderer
     struct RendererDescriptor {
         core::Window* window = nullptr; // top level window ptr (volt::core::Window)
+        ResourceManager* resourceManager = nullptr; // ptr to active volt::graphics::ResourceManager
         bool v_sync = true; // toggle v_sync
     };
 
@@ -33,12 +34,15 @@ namespace volt::graphics {
         private:
 
             core::Window* m_window = nullptr; // window
-
-            ResourceManager m_resourceManager;
-            MeshResourceHandle m_mesh = VOLT_INVALID_RESOURCE_HANDLE<Mesh>;
-            ShaderResourceHandle m_shader = VOLT_INVALID_RESOURCE_HANDLE<Shader>;
+            ResourceManager* m_resourceManager = nullptr; // resource manager
+            bool m_recordEnabled = false; // command recording enabled
+            
+            std::vector<RenderCommand> m_commandList;
 
             Renderer(const RendererDescriptor& desc);
+
+             // executes all stored commands
+            void renderFrame(uint32_t width, uint32_t height);
 
         public:
 
@@ -47,8 +51,13 @@ namespace volt::graphics {
             // Creates a Renderer object with a RendererDescriptor and returns a unique_ptr to the object
             static std::unique_ptr<Renderer> create(const RendererDescriptor& desc);
 
-            // renders the completed frame scene
-            void renderFrame(uint32_t width, uint32_t height);
+            void beginFrame();
+
+            void submitCommand(RenderCommand& cmd);
+
+            //TODO: void submitCommandBuffer();
+
+            void endFrame(); 
     };
 
 }

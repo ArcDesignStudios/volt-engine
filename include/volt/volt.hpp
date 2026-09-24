@@ -17,6 +17,7 @@
 // Graphics
 
 #include "graphics/renderer.hpp"
+#include "graphics/render_command.hpp"
 #include "graphics/vertex.hpp"
 #include "graphics/resource_manager.hpp"
 #include "graphics/shader.hpp"

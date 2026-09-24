@@ -1,17 +1,17 @@
+#include <utility>
+
 #include <bgfx/bgfx.h>
-#include <bgfx/defines.h>
+
 #include "volt/graphics/renderer.hpp"
 #include "volt/core/log.hpp"
 #include "volt/core/window.hpp"
-#include "volt/graphics/resource_manager.hpp"
 
 namespace volt::graphics {
 
     Renderer::Renderer(const RendererDescriptor& desc)
-        : m_window(desc.window)
+        : m_window(desc.window), m_resourceManager(desc.resourceManager)
     {
         auto& windowState = desc.window->getWindowState();
-
         core::Logger::log(
             core::LogType::Info,
             false,
@@ -20,56 +20,24 @@ namespace volt::graphics {
             windowState.width,
             windowState.height
         );
-
-        // Ensure vertex layout is initialized before building vertex buffers
-        Vertex::init();
-
-        m_mesh = m_resourceManager.create<Mesh>(
-            MeshDescriptor{
-                .vertices = {
-                    { -0.5f, -0.5f, 0.0f, 0x0000ffff }, // Bottom-Left: Red
-                    {  0.5f, -0.5f, 0.0f, 0x00ff00ff }, // Bottom-Right: Green
-                    {  0.5f,  0.5f, 0.0f, 0xff0000ff }, // Top-Right: Blue
-                    { -0.5f,  0.5f, 0.0f, 0xffffffff }  // Top-Left: White
-                },
-                .indices = {
-                    0, 1, 2, // First triangle (Bottom-Left -> Bottom-Right -> Top-Right)
-                    0, 2, 3  // Second triangle (Bottom-Left -> Top-Right -> Top-Left)
-                }
-            }
-        );
-
-        if (!m_mesh.isValid()) {
-            printf("invaild m");
-            return;
-        }
-
-        m_shader = m_resourceManager.create<Shader>(
-            ShaderDescriptor{
-                .shaderName = "basic"
-            }
-        );
-
-        if (!m_shader.isValid()) {
-            printf("invaild m");
-            return;
-        }
     }
 
     Renderer::~Renderer()
     {
-        auto& state = m_window->getWindowState();
+        auto& windowState = m_window->getWindowState();
         core::Logger::log(
             core::LogType::Info,
             false,
             "Destroyed renderer for window `{}`",
-            state.title        
+            windowState.title        
         );
 
-        m_resourceManager.shutdown();
+        m_resourceManager->shutdown();
+
         bgfx::shutdown();
     }
 
+    // note: auto destroyes resource manager on shutdown
     std::unique_ptr<Renderer> Renderer::create(const RendererDescriptor &desc)
     {
         // check for vaild window (volt::core::Window)
@@ -78,6 +46,16 @@ namespace volt::graphics {
                 core::LogType::Error,
                 true,
                 "Failed to create Renderer - window was invaild!"
+            );
+            return nullptr;
+        }
+
+        // check for vaild resource manager
+        if (!desc.resourceManager) {
+            core::Logger::log(
+                core::LogType::Error,
+                true,
+                "Failed to create Renderer - resource manaager was invaild!"
             );
             return nullptr;
         }
@@ -121,43 +99,79 @@ namespace volt::graphics {
             return nullptr;
         }
 
+        // Ensure vertex layout is initialized before building vertex buffers
+        Vertex::init();
+
         auto renderer = std::unique_ptr<Renderer>(new Renderer(desc));
-
-        if (!renderer->m_mesh.isValid() || !renderer->m_shader.isValid()) {
-            core::Logger::log(
-                core::LogType::Error,
-                true,
-                "Failed to initialize Renderer test resources!"
-            );
-            return nullptr; // Prevents app from running with a broken renderer!
-        }
-
         return renderer;
     }
+
+    void Renderer::beginFrame() 
+    {
+        // clear stale commands
+        m_commandList.clear();
+
+        // enable recording
+        m_recordEnabled = true;
+    };
+
+    void Renderer::submitCommand(RenderCommand& cmd)
+    {
+        // check if we are allowed to record
+        if (!m_recordEnabled) {
+            return; // skip command submission
+        }
+
+        // check if command is vaild here rather than in the rendering phase for performance
+        if (!cmd.isVaild()) {
+            return;
+        }
+
+        // move ownership to the renderer
+        m_commandList.push_back(std::move(cmd));
+    };
+
+    void Renderer::endFrame() 
+    {
+        m_recordEnabled = false;
+
+        auto& state = m_window->getWindowState();
+        this->renderFrame(state.width, state.height);
+    };
 
     void Renderer::renderFrame(uint32_t width, uint32_t height)
     {
         bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(width), static_cast<uint16_t>(height));
-        bgfx::setViewClear(
-            0,
-            BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH,
-            0x303030ff,
-            1.0f,
-            0
-        );
+        bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x000000FF, 1.0f, 0); // black clear color (soild)
+        bgfx::touch(0); // ensure screen always clears
+        
+        // submit each command recorded
+        for (const auto& cmd : m_commandList) {
+            // set transform
+            bgfx::setTransform(&cmd.transform[0][0]);
 
-        // submit draw calls here
-        auto* mesh = m_resourceManager.get(m_mesh);
-        auto* shader = m_resourceManager.get(m_shader);
+            // get handles and bind them
+            auto meshHandle = cmd.mesh;
+            Mesh* mesh = m_resourceManager->get(meshHandle);
+            if (!mesh) {
+                return; // just skip
+            }
 
-        if (mesh && shader && shader->isValid()) {
+            auto shaderHandle = cmd.shader;
+            Shader* shader = m_resourceManager->get(shaderHandle);
+            if (!mesh) {
+                return; // just skip
+            }
+
             bgfx::setVertexBuffer(0, mesh->m_vbh);
             bgfx::setIndexBuffer(mesh->m_ibh);
-            bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z);
-            bgfx::submit(0, shader->getHandle());
+
+            // Set state flags (e.g., write RGB + Alpha, Depth test enabled, Cull counter-clockwise)
+            bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS);
+
+            bgfx::submit(cmd.pass, shader->getHandle());
         }
 
-        bgfx::touch(0);
         bgfx::frame();
     }
 
