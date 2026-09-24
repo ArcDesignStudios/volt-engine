@@ -47,7 +47,7 @@ namespace volt::core {
              *
              */
             template <typename... Args>
-            static void log(LogType type, bool show_location, detail::LogFormat<std::type_identity_t<Args>...> format, Args&&... args) {
+            static void log(LogType type, bool show_location, detail::LogFormat<std::remove_cvref_t<Args>...> format, Args&&... args) {
                 #if !defined(VOLT_LOG_ENABLE) || (VOLT_LOG_ENABLE <= 0)
                     return;
                 #else
@@ -92,8 +92,8 @@ namespace volt::core {
                             break;
                     }
 
-                    // format message
-                    std::string msg = std::format(format.fmt, std::forward<Args>(args)...);
+                    // format message safely with clean non-reference types
+                    std::string msg = std::vformat(format.fmt.get(), std::make_format_args(args...));
 
                     // format location info
                     std::string loc_str;

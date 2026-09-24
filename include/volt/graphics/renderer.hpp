@@ -38,7 +38,7 @@ namespace volt::graphics {
             MeshResourceHandle m_mesh = VOLT_INVALID_RESOURCE_HANDLE<Mesh>;
             ShaderResourceHandle m_shader = VOLT_INVALID_RESOURCE_HANDLE<Shader>;
 
-            Renderer(const core::WindowState& windowState);
+            Renderer(const RendererDescriptor& desc);
 
         public:
 

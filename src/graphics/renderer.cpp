@@ -7,8 +7,11 @@
 
 namespace volt::graphics {
 
-    Renderer::Renderer(const core::WindowState& windowState)
+    Renderer::Renderer(const RendererDescriptor& desc)
+        : m_window(desc.window)
     {
+        auto& windowState = desc.window->getWindowState();
+
         core::Logger::log(
             core::LogType::Info,
             false,
@@ -24,11 +27,15 @@ namespace volt::graphics {
         m_mesh = m_resourceManager.create<Mesh>(
             MeshDescriptor{
                 .vertices = {
-                    { -0.5f, -0.5f, 0.0f, 0x0000ffff }, // Red (ABGR)
-                    {  0.5f, -0.5f, 0.0f, 0x00ff00ff }, // Green
-                    {  0.0f,  0.5f, 0.0f, 0xff0000ff }  // Blue
+                    { -0.5f, -0.5f, 0.0f, 0x0000ffff }, // Bottom-Left: Red
+                    {  0.5f, -0.5f, 0.0f, 0x00ff00ff }, // Bottom-Right: Green
+                    {  0.5f,  0.5f, 0.0f, 0xff0000ff }, // Top-Right: Blue
+                    { -0.5f,  0.5f, 0.0f, 0xffffffff }  // Top-Left: White
                 },
-                .indices = { 0, 1, 2 }
+                .indices = {
+                    0, 1, 2, // First triangle (Bottom-Left -> Bottom-Right -> Top-Right)
+                    0, 2, 3  // Second triangle (Bottom-Left -> Top-Right -> Top-Left)
+                }
             }
         );
 
@@ -114,7 +121,7 @@ namespace volt::graphics {
             return nullptr;
         }
 
-        auto renderer = std::unique_ptr<Renderer>(new Renderer(window_state));
+        auto renderer = std::unique_ptr<Renderer>(new Renderer(desc));
 
         if (!renderer->m_mesh.isValid() || !renderer->m_shader.isValid()) {
             core::Logger::log(
