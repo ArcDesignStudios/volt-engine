@@ -5,6 +5,10 @@
 
 #pragma once
 
+// Config
+
+#include "volt_config.hpp"
+
 // Core
 
 #include "core/log.hpp"
@@ -15,3 +19,4 @@
 #include "graphics/renderer.hpp"
 #include "graphics/vertex.hpp"
 #include "graphics/resource_manager.hpp"
+#include "graphics/shader.hpp"

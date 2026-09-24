@@ -6,7 +6,9 @@
 #include <vector>
 
 #include "volt/core/log.hpp"
+
 #include "volt/graphics/mesh.hpp"
+#include "volt/graphics/shader.hpp"
 
 namespace volt::graphics {
 
@@ -46,14 +48,15 @@ namespace volt::graphics {
     template<typename T>
     inline constexpr ResourceHandle<T> VOLT_INVALID_RESOURCE_HANDLE {0,0};
 
-    struct MeshResourceHandle : ResourceHandle<Mesh> {};
+    using MeshResourceHandle = ResourceHandle<Mesh>;
 
     class ResourceManager
     {
         private:
 
             std::tuple<
-               ResourcePool<Mesh> 
+                ResourcePool<Mesh>,
+                ResourcePool<Shader>
             > m_resourcePools;
 
             template<typename T>
