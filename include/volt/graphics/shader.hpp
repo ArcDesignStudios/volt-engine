@@ -206,11 +206,6 @@ namespace volt::graphics {
                 return std::unique_ptr<Shader>(new Shader(desc));
             }
 
-            void bind()
-            {
-                //
-            }
-
             void destroy()
             {
                 if (bgfx::isValid(m_handle)) {
