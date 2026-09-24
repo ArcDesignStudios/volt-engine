@@ -1,10 +1,5 @@
 #pragma once
 
-#include <bgfx/bgfx.h>
-
-#include "volt/volt_config.hpp"
-#include "volt/core/log.hpp"
-
 #include <cstdint>
 #include <fstream>
 #include <ios>
@@ -12,6 +7,11 @@
 #include <string>
 #include <filesystem>
 #include <string_view>
+
+#include <bgfx/bgfx.h>
+
+#include "volt/core/log.hpp"
+#include "volt/volt_config.hpp"
 
 namespace volt::graphics {
 
@@ -27,7 +27,7 @@ namespace volt::graphics {
         };
 
         // query: the name of the shader as a whole
-        [[nodiscard]] static std::string getShaderFolderPath(std::string_view query)
+        [[nodiscard]] static std::string getShaderFolderPath()
         {
             // get platform
             std::string platform;
@@ -37,14 +37,14 @@ namespace volt::graphics {
             #elif defined(__APPLE__)
                 #include <TargetConditionals.h>
                 #if TARGET_OS_IPHONE
-                    return "ios";
+                    platform = "ios";
                 #else
-                    return "osx";
+                    platform = "osx";
                 #endif
             #elif defined(__ANDROID__)
-                return "android";
+                platform = "android";
             #elif defined(__linux__)
-                return "linux";
+                platform = "linux";
             #else
                 core::Logger::log(
                     core::LogType::Warning,
@@ -55,12 +55,10 @@ namespace volt::graphics {
                 return "";
             #endif
 
+            // combine base shader directory, "compiled", and platform subfolder
+            std::filesystem::path platformDir = std::filesystem::path(CONFIG.SHADER_PATH) / "compiled" / platform;
 
-            // combine the paths
-            std::filesystem::path folder = query;
-            std::filesystem::path platformDir = folder / "compiled" / platform / CONFIG.SHADER_PATH;
-
-            return platformDir;
+            return platformDir.string();
         }
 
         // Returns a file path for a shader file from a name (query) of the whole shader and a type
@@ -68,7 +66,7 @@ namespace volt::graphics {
         [[nodiscard]] static std::string getShaderComponentFilePath(std::string_view query, ShaderComponentType type)
         {
             // get folder path
-            std::string folder = getShaderFolderPath(query);
+            std::string folder = getShaderFolderPath();
 
             // issue already logged just cascade it up
             if (folder == "") {
@@ -101,7 +99,7 @@ namespace volt::graphics {
             std::filesystem::path file_name = prefix + std::string(query) + ".bin";
 
             // combine everything and add the .bin extension
-            std::string file_path = folder / file_name;
+            std::string file_path = (std::filesystem::path(folder) / file_name).string();
 
             // return as string
             return file_path;
@@ -155,6 +153,7 @@ namespace volt::graphics {
         private:
 
             friend class ResourceManager;
+            friend class Renderer;
 
             bgfx::ProgramHandle m_handle = BGFX_INVALID_HANDLE;
 

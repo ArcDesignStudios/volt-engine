@@ -8,9 +8,7 @@
 #include <cstdlib>
 #include <type_traits>
 
-#ifndef VOLT_LOG_ENABLE
-    #define VOLT_LOG_ENABLE 1
-#endif
+#include "volt/volt_config.hpp"
 
 namespace volt::core {
 

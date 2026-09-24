@@ -21,6 +21,7 @@ namespace volt::graphics {
         private:
 
             friend class ResourceManager;
+            friend class Renderer;
 
             bgfx::VertexBufferHandle m_vbh;
             bgfx::IndexBufferHandle m_ibh;
@@ -54,20 +55,12 @@ namespace volt::graphics {
                     m_ibh = BGFX_INVALID_HANDLE;
                 }
             }
-
-            void bind(uint8_t stream = 0) const {
-                if (bgfx::isValid(m_vbh)) {
-                    bgfx::setVertexBuffer(stream, m_vbh);
-                }
-
-                if (bgfx::isValid(m_ibh)) {
-                    bgfx::setIndexBuffer(m_ibh);
-                }
-            }
             
         public:
 
-            ~Mesh();
+            ~Mesh() {
+                destroy();
+            }
 
             // prevent copying
             Mesh(const Mesh&) = delete;

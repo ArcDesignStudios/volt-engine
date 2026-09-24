@@ -9,7 +9,7 @@ namespace volt::graphics {
         float x,y,z;
         uint32_t abgr; // packed argb color
 
-        static bgfx::VertexLayout layout;
+        inline static bgfx::VertexLayout layout;
 
         static void init()
         {

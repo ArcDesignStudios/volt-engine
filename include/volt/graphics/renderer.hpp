@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <memory>
 
+#include "volt/graphics/resource_manager.hpp"
+
 // forward declares
 
 struct GLFWwindow;
@@ -29,6 +31,13 @@ namespace volt::graphics {
     class Renderer
     {
         private:
+
+            core::Window* m_window = nullptr; // window
+
+            ResourceManager m_resourceManager;
+            MeshResourceHandle m_mesh = VOLT_INVALID_RESOURCE_HANDLE<Mesh>;
+            ShaderResourceHandle m_shader = VOLT_INVALID_RESOURCE_HANDLE<Shader>;
+
             Renderer(const core::WindowState& windowState);
 
         public:

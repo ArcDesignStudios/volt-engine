@@ -3,6 +3,7 @@
 #include "volt/graphics/renderer.hpp"
 #include "volt/core/log.hpp"
 #include "volt/core/window.hpp"
+#include "volt/graphics/resource_manager.hpp"
 
 namespace volt::graphics {
 
@@ -16,10 +17,49 @@ namespace volt::graphics {
             windowState.width,
             windowState.height
         );
+
+        // Ensure vertex layout is initialized before building vertex buffers
+        Vertex::init();
+
+        m_mesh = m_resourceManager.create<Mesh>(
+            MeshDescriptor{
+                .vertices = {
+                    { -0.5f, -0.5f, 0.0f, 0x0000ffff }, // Red (ABGR)
+                    {  0.5f, -0.5f, 0.0f, 0x00ff00ff }, // Green
+                    {  0.0f,  0.5f, 0.0f, 0xff0000ff }  // Blue
+                },
+                .indices = { 0, 1, 2 }
+            }
+        );
+
+        if (!m_mesh.isValid()) {
+            printf("invaild m");
+            return;
+        }
+
+        m_shader = m_resourceManager.create<Shader>(
+            ShaderDescriptor{
+                .shaderName = "basic"
+            }
+        );
+
+        if (!m_shader.isValid()) {
+            printf("invaild m");
+            return;
+        }
     }
 
     Renderer::~Renderer()
     {
+        auto& state = m_window->getWindowState();
+        core::Logger::log(
+            core::LogType::Info,
+            false,
+            "Destroyed renderer for window `{}`",
+            state.title        
+        );
+
+        m_resourceManager.shutdown();
         bgfx::shutdown();
     }
 
@@ -72,9 +112,20 @@ namespace volt::graphics {
             );
 
             return nullptr;
-        } 
+        }
 
-        return std::unique_ptr<Renderer>(new Renderer(window_state));
+        auto renderer = std::unique_ptr<Renderer>(new Renderer(window_state));
+
+        if (!renderer->m_mesh.isValid() || !renderer->m_shader.isValid()) {
+            core::Logger::log(
+                core::LogType::Error,
+                true,
+                "Failed to initialize Renderer test resources!"
+            );
+            return nullptr; // Prevents app from running with a broken renderer!
+        }
+
+        return renderer;
     }
 
     void Renderer::renderFrame(uint32_t width, uint32_t height)
@@ -83,12 +134,22 @@ namespace volt::graphics {
         bgfx::setViewClear(
             0,
             BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH,
-            0xff0000ff,
+            0x303030ff,
             1.0f,
             0
         );
 
         // submit draw calls here
+        auto* mesh = m_resourceManager.get(m_mesh);
+        auto* shader = m_resourceManager.get(m_shader);
+
+        if (mesh && shader && shader->isValid()) {
+            bgfx::setVertexBuffer(0, mesh->m_vbh);
+            bgfx::setIndexBuffer(mesh->m_ibh);
+            bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z);
+            bgfx::submit(0, shader->getHandle());
+        }
+
         bgfx::touch(0);
         bgfx::frame();
     }

@@ -40,7 +40,7 @@ namespace volt::core {
         if (m_handle) {
             glfwDestroyWindow(m_handle);
         }
-        Logger::log(LogType::Info, false, "Destroying window of title `{}` ...", m_state.title);
+        Logger::log(LogType::Info, false, "Destroyed window of title `{}` ...", m_state.title);
         glfwTerminate();
     }
     

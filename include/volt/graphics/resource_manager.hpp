@@ -49,6 +49,7 @@ namespace volt::graphics {
     inline constexpr ResourceHandle<T> VOLT_INVALID_RESOURCE_HANDLE {0,0};
 
     using MeshResourceHandle = ResourceHandle<Mesh>;
+    using ShaderResourceHandle = ResourceHandle<Shader>;
 
     class ResourceManager
     {
@@ -66,8 +67,8 @@ namespace volt::graphics {
 
         public:
 
-            ResourceManager();
-            ~ResourceManager();
+            ResourceManager() = default;
+            ~ResourceManager() = default;
 
             // Creates a resource with a resource type and its corrosponding descriptor
             template<typename ResourceType, typename DescriptorType>
@@ -89,7 +90,7 @@ namespace volt::graphics {
                 }
 
                 auto& slot = pool.slots[index];
-                slot.resource = std::make_unique<ResourceType>(desc);
+                slot.resource = std::unique_ptr<ResourceType>(new ResourceType(desc));
                 slot.alive = true;
 
                 return ResourceHandle<ResourceType>{ index, slot.generation };
@@ -139,6 +140,11 @@ namespace volt::graphics {
             // NOTE: sets the handle to invaild if found to be stale
             template<typename ResourceType>
             ResourceType* get(ResourceHandle<ResourceType>& handle) {
+
+                if (!handle.isValid()) {
+                    return nullptr;
+                }
+
                 auto& pool = getPool<ResourceType>();
 
                 if (handle.id < pool.slots.size()) {
@@ -151,6 +157,18 @@ namespace volt::graphics {
                 // null out handle
                 handle = VOLT_INVALID_RESOURCE_HANDLE<ResourceType>;
                 return nullptr;
+            }
+
+            template<typename ResourceType>
+            void clearPool() {
+                auto& pool = getPool<ResourceType>();
+                pool.slots.clear();
+                pool.freeIndices.clear();
+            }
+
+            void shutdown() {
+                clearPool<Mesh>();
+                clearPool<Shader>();
             }
     };
 
