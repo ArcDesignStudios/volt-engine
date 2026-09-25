@@ -45,7 +45,7 @@ namespace volt::core {
             ~Window();
 
             // Creates a Window object with a WindowDescriptor and returns a unique_ptr to the object
-            static std::unique_ptr<Window> create(const WindowDescriptor& dec);
+            static std::unique_ptr<Window> create(const WindowDescriptor& desc);
         
             // Returns a boolean based on if the window should close, true = yes and false = no
             bool shouldClose() const;
