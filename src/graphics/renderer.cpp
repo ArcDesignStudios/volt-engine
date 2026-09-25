@@ -159,7 +159,7 @@ namespace volt::graphics {
 
             auto shaderHandle = cmd.shader;
             Shader* shader = m_resourceManager->get(shaderHandle);
-            if (!mesh) {
+            if (!shader) {
                 return; // just skip
             }
 
