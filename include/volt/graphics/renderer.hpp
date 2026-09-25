@@ -10,8 +10,9 @@
 #include <memory>
 #include <vector>
 
-#include "volt/graphics/render_command.hpp"
-#include "volt/graphics/resource_manager.hpp"
+#include "render_command.hpp"
+#include "resource_manager.hpp"
+#include "command_buffer.hpp"
 
 // forward declares
 
@@ -52,11 +53,8 @@ namespace volt::graphics {
             static std::unique_ptr<Renderer> create(const RendererDescriptor& desc);
 
             void beginFrame();
-
-            void submitCommand(RenderCommand& cmd);
-
-            //TODO: void submitCommandBuffer();
-
+            // note: auto clears buffer and move commands
+            void submitCommandBuffer(CommandBuffer& buffer);
             void endFrame(); 
     };
 

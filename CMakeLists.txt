@@ -24,6 +24,7 @@ add_library(volt-engine
 
     # Graphics
     src/graphics/renderer.cpp
+    src/graphics/command_buffer.cpp
 )
 
 target_compile_definitions(volt-engine PUBLIC

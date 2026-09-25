@@ -115,21 +115,21 @@ namespace volt::graphics {
         m_recordEnabled = true;
     };
 
-    void Renderer::submitCommand(RenderCommand& cmd)
+    void Renderer::submitCommandBuffer(CommandBuffer& buffer)
     {
         // check if we are allowed to record
         if (!m_recordEnabled) {
             return; // skip command submission
         }
 
-        // check if command is vaild here rather than in the rendering phase for performance
-        if (!cmd.isVaild()) {
-            return;
-        }
+        for (auto& cmd : buffer.exportCommands())
+        {            
+            // note: dont check if it is valid here bc commandbuffer has already done that
 
-        // move ownership to the renderer
-        m_commandList.push_back(std::move(cmd));
-    };
+            // move ownership to the renderer
+            m_commandList.push_back(std::move(cmd));
+        }
+    }
 
     void Renderer::endFrame() 
     {

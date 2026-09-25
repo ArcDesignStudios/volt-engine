@@ -13,14 +13,14 @@ namespace volt::graphics {
 
         RenderCommand() = default;
 
-        // disable copying but allow moving
-        RenderCommand(const RenderCommand&) = delete;
-        RenderCommand& operator=(const RenderCommand&) = delete;
+        // allow moving & copying
+        RenderCommand(const RenderCommand&) = default;
+        RenderCommand& operator=(const RenderCommand&) = default;
         RenderCommand(RenderCommand&&) noexcept = default;
         RenderCommand& operator=(RenderCommand&&) noexcept = default;
 
         // helper method
-        bool isVaild() const
+        bool isValid() const
         {
             return (mesh.isValid() && shader.isValid());
         }
