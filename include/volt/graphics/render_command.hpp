@@ -1,0 +1,28 @@
+#pragma once
+
+#include <glm.hpp>
+#include "resource_manager.hpp"
+
+namespace volt::graphics {
+
+    struct RenderCommand {
+        MeshResourceHandle mesh;
+        glm::mat4 transform;
+        ShaderResourceHandle shader;
+        uint16_t pass;
+
+        RenderCommand() = default;
+
+        // allow moving & copying
+        RenderCommand(const RenderCommand&) = default;
+        RenderCommand& operator=(const RenderCommand&) = default;
+        RenderCommand(RenderCommand&&) noexcept = default;
+        RenderCommand& operator=(RenderCommand&&) noexcept = default;
+
+        // helper method
+        bool isValid() const
+        {
+            return (mesh.isValid() && shader.isValid());
+        }
+    };
+}
