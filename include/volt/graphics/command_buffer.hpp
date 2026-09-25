@@ -34,6 +34,7 @@ namespace volt::graphics {
             void submitCommand(RenderCommand&& cmd);
 
             // thread safe command export, uses std::move
+            // note: auto clears buffer while retaining capacity
             std::vector<RenderCommand> exportCommands();
 
     };

@@ -1,5 +1,9 @@
 #pragma once
 
+#include <cstdint>
+
+#include "volt/volt_config.hpp"
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -14,6 +18,8 @@ namespace volt::graphics {
         glm::vec3 position{0.0f, 0.0f, -3.0f};                 // Default start position
         glm::vec3 target{0.0f, 0.0f, 0.0f};                    // Point camera looks at
         glm::vec3 up_vec{0.0f, 1.0f, 0.0f};                    // "Up" direction (+Y by default)
+        
+        uint16_t viewID = 0;
     };
 
     class Camera {
@@ -27,6 +33,8 @@ namespace volt::graphics {
         float m_near_plane;
         float m_far_plane;
 
+        uint16_t m_viewID;
+
     public:
         // Constructor initializing all parameters from the descriptor struct
         explicit Camera(const CameraDescriptor& desc)
@@ -36,7 +44,8 @@ namespace volt::graphics {
               m_fov(desc.fov),
               m_aspect_ratio(desc.aspect_ratio),
               m_near_plane(desc.near_plane),
-              m_far_plane(desc.far_plane)
+              m_far_plane(desc.far_plane),
+              m_viewID(desc.viewID)
         {
         }
 
@@ -55,10 +64,20 @@ namespace volt::graphics {
             return glm::lookAt(m_position, m_target, m_up_vec);
         }
 
-        glm::mat4 getProjectionMatrix() const
+        glm::mat4 getProjectionMatrix(bool homogeneousDepth = false) const
         {
+            if (homogeneousDepth) {
+                // open gl type
+                return glm::perspectiveLH_NO(glm::radians(m_fov), m_aspect_ratio, m_near_plane, m_far_plane);
+            }
             return glm::perspective(glm::radians(m_fov), m_aspect_ratio, m_near_plane, m_far_plane);
         }
+
+        uint16_t getViewID() const
+        {
+            return m_viewID;
+        }
+
     };
 
 } // namespace volt::graphics

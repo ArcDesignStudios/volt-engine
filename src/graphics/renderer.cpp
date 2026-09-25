@@ -1,17 +1,27 @@
 #include <utility>
 
 #include <bgfx/bgfx.h>
+#include <glm/gtc/type_ptr.hpp>
 
 #include "volt/graphics/renderer.hpp"
+#include "bgfx/defines.h"
 #include "volt/core/log.hpp"
 #include "volt/core/window.hpp"
 
 namespace volt::graphics {
 
-    Renderer::Renderer(const RendererDescriptor& desc)
-        : m_window(desc.window), m_resourceManager(desc.resourceManager)
+    Renderer::Renderer(const RendererDescriptor& desc, bgfx::Init& init)
+        : m_window(desc.window),
+        m_resourceManager(desc.resourceManager), 
+        m_cameras(desc.cameras),
+        m_vsync(desc.v_sync),
+        m_init(init)
     {
         auto& windowState = desc.window->getWindowState();
+
+        m_width = windowState.width;
+        m_height = windowState.height;
+
         core::Logger::log(
             core::LogType::Info,
             false,
@@ -102,7 +112,7 @@ namespace volt::graphics {
         // Ensure vertex layout is initialized before building vertex buffers
         Vertex::init();
 
-        auto renderer = std::unique_ptr<Renderer>(new Renderer(desc));
+        auto renderer = std::unique_ptr<Renderer>(new Renderer(desc, init));
         return renderer;
     }
 
@@ -141,8 +151,25 @@ namespace volt::graphics {
 
     void Renderer::renderFrame(uint32_t width, uint32_t height)
     {
+
+        // re-initalize swapchain if window size changes
+        if (width != m_width || height != m_height) {
+            if (width > 0 && height > 0) {
+                m_width = width;
+                m_height = height;
+
+                m_init.swapChain.width = m_width;
+                m_init.swapChain.height = m_height;
+
+                uint32_t resetFlags = m_vsync ? BGFX_RESET_VSYNC : BGFX_RESET_NONE;
+                bgfx::reset(resetFlags, &m_init.swapChain);
+                printf("screen reset");
+            }
+        }
+
         bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(width), static_cast<uint16_t>(height));
         bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x000000FF, 1.0f, 0); // black clear color (soild)
+        this->setCameraFrameSettings();
         bgfx::touch(0); // ensure screen always clears
         
         // submit each command recorded
@@ -173,6 +200,23 @@ namespace volt::graphics {
         }
 
         bgfx::frame();
+    }
+
+    void Renderer::setCameraFrameSettings()
+    {
+        bool homogeneousDepth = bgfx::getCaps()->homogeneousDepth;
+
+        for (Camera* c : m_cameras) {
+            if (!c) {
+                continue;
+            }
+
+            glm::mat4 view = c->getViewMatrix();
+            glm::mat4 proj = c->getProjectionMatrix(homogeneousDepth);
+
+            bgfx::setViewTransform(c->getViewID(), glm::value_ptr(view), glm::value_ptr(proj));
+
+        }
     }
 
 }

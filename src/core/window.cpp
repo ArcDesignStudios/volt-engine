@@ -1,3 +1,5 @@
+#include <cstdint>
+
 #include "volt/core/window.hpp"
 #include "volt/core/log.hpp"
 
@@ -24,6 +26,18 @@ namespace volt::core {
         m_state.title  = desc.title;
         m_state.width = desc.width;
         m_state.height = desc.height;
+
+        // pass this instance pointer to glfw
+        glfwSetWindowUserPointer(m_handle, this);
+
+        // update m_state automatically when the window resizes
+        glfwSetFramebufferSizeCallback(m_handle, [](GLFWwindow* win, int width, int height) {
+            auto* self = static_cast<Window*>(glfwGetWindowUserPointer(win));
+            if (self) {
+                self->m_state.width = static_cast<uint32_t>(width);
+                self->m_state.height = static_cast<uint32_t>(height);
+            }
+        });
 
         Logger::log(
             LogType::Info,
