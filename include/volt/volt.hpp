@@ -13,6 +13,7 @@
 
 #include "core/log.hpp"
 #include "core/window.hpp"
+#include "core/input.hpp"
 
 // Graphics
 

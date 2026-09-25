@@ -9,6 +9,8 @@
 #include <memory>
 #include <string>
 
+#include "input.hpp"
+
 struct GLFWwindow;
 
 namespace volt::core {
@@ -25,6 +27,8 @@ namespace volt::core {
         int width;
         int height;
         std::string title;
+        MouseState mouse_state;
+        InputState input_state;
     };
 
     class Window
@@ -54,6 +58,11 @@ namespace volt::core {
 
             // Returns a data struct contaning the state and the window
             [[nodiscard]] const WindowState& getWindowState() const;
+
+            [[nodiscard]] GLFWwindow* getStandardHandle() const
+            {
+                return m_handle;
+            }
     };
 
 }

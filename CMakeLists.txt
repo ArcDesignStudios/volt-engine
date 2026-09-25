@@ -21,6 +21,7 @@ set(VOLT_SHADERC_EXECUTABLE $<TARGET_FILE:shaderc> PARENT_SCOPE)
 add_library(volt-engine
     # Core
     src/core/window.cpp
+    src/core/input.cpp
 
     # Graphics
     src/graphics/renderer.cpp
