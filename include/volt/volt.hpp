@@ -21,3 +21,5 @@
 #include "graphics/vertex.hpp"
 #include "graphics/resource_manager.hpp"
 #include "graphics/shader.hpp"
+#include "graphics/command_buffer.hpp"
+#include "graphics/camera.hpp"
