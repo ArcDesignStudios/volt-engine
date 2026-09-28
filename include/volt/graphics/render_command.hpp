@@ -1,16 +1,18 @@
 #pragma once
 
-#include <glm.hpp>
+#include <glm/glm.hpp>
+
 #include "resource_manager.hpp"
 
 namespace volt::graphics {
 
     struct RenderCommand {
+
         MeshResourceHandle mesh;
         ShaderResourceHandle shader;
         PipelineResourceHandle pipeline;
-        uint16_t pass;
         glm::mat4 transform;
+        uint16_t pass;
 
         RenderCommand() = default;
 

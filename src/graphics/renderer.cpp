@@ -181,13 +181,13 @@ namespace volt::graphics {
             auto meshHandle = cmd.mesh;
             Mesh* mesh = m_resourceManager->get(meshHandle);
             if (!mesh) {
-                return; // just skip
+                continue; // just skip
             }
 
             auto shaderHandle = cmd.shader;
             Shader* shader = m_resourceManager->get(shaderHandle);
             if (!shader) {
-                return; // just skip
+                continue; // just skip
             }
 
             bgfx::setVertexBuffer(0, mesh->m_vbh);

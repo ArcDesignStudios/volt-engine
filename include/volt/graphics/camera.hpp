@@ -15,18 +15,18 @@ namespace volt::graphics {
         float near_plane = 0.1f;                               // Near clipping distance
         float far_plane = 100.0f;                              // Far clipping distance
         
-        glm::vec3 position{0.0f, 0.0f, -3.0f};                 // Default start position
-        glm::vec3 target{0.0f, 0.0f, 0.0f};                    // Point camera looks at
-        glm::vec3 up_vec{0.0f, 1.0f, 0.0f};                    // "Up" direction (+Y by default)
+        glm::dvec3 position{0.0f, 0.0f, -3.0f};                 // Default start position
+        glm::dvec3 target{0.0f, 0.0f, 0.0f};                    // Point camera looks at
+        glm::dvec3 up_vec{0.0f, 1.0f, 0.0f};                    // "Up" direction (+Y by default)
         
         uint16_t viewID = 0;
     };
 
     class Camera {
     private:
-        glm::vec3 m_position;
-        glm::vec3 m_target;
-        glm::vec3 m_up_vec;
+        glm::dvec3 m_position;
+        glm::dvec3 m_target;
+        glm::dvec3 m_up_vec;
 
         float m_fov;
         float m_aspect_ratio;
@@ -56,12 +56,21 @@ namespace volt::graphics {
         void setTarget(const glm::vec3& target) { m_target = target; }
         void setFov(float fov) { m_fov = fov; }
 
-        const glm::vec3& getPosition() const { return m_position; }
-        const glm::vec3& getTarget() const { return m_target; }
+        const glm::dvec3& getPosition() const { return m_position; }
+        const glm::dvec3& getTarget() const { return m_target; }
         
         glm::mat4 getViewMatrix() const
         {
-            return glm::lookAt(m_position, m_target, m_up_vec);
+            glm::dvec3 forward = glm::normalize(m_target - m_position);
+
+            // view matrix origin at (0,0,0) because
+            // world objects subtract m_position in Transform::getRelativeMatrix()
+            glm::dvec3 relTarget = forward; 
+            glm::dvec3 relPos{0.0, 0.0, 0.0};
+
+            return static_cast<glm::mat4>(
+                glm::lookAt(relPos, relTarget, glm::dvec3(m_up_vec))
+            );
         }
 
         glm::mat4 getProjectionMatrix(bool homogeneousDepth = false) const
