@@ -193,8 +193,18 @@ namespace volt::graphics {
             bgfx::setVertexBuffer(0, mesh->m_vbh);
             bgfx::setIndexBuffer(mesh->m_ibh);
 
-            // Set state flags (e.g., write RGB + Alpha, Depth test enabled, Cull counter-clockwise)
-            bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS);
+            auto pipelineHandle = cmd.pipeline;
+            Pipeline* pipeline = m_resourceManager->get(pipelineHandle);
+
+            uint64_t bgfxState;
+
+            if (!pipeline) {
+                bgfxState = BGFX_STATE_DEFAULT;
+            } else {
+                bgfxState = pipeline->getState();
+            }
+
+            bgfx::setState(bgfxState);
 
             bgfx::submit(cmd.pass, shader->getHandle());
         }

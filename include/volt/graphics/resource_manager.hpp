@@ -9,6 +9,7 @@
 
 #include "volt/graphics/mesh.hpp"
 #include "volt/graphics/shader.hpp"
+#include "volt/graphics/pipeline.hpp"
 
 namespace volt::graphics {
 
@@ -50,6 +51,7 @@ namespace volt::graphics {
 
     using MeshResourceHandle = ResourceHandle<Mesh>;
     using ShaderResourceHandle = ResourceHandle<Shader>;
+    using PipelineResourceHandle = ResourceHandle<Pipeline>;
 
     class ResourceManager
     {
@@ -57,7 +59,8 @@ namespace volt::graphics {
 
             std::tuple<
                 ResourcePool<Mesh>,
-                ResourcePool<Shader>
+                ResourcePool<Shader>,
+                ResourcePool<Pipeline>
             > m_resourcePools;
 
             template<typename T>
@@ -169,6 +172,7 @@ namespace volt::graphics {
             void shutdown() {
                 clearPool<Mesh>();
                 clearPool<Shader>();
+                clearPool<Pipeline>();
             }
     };
 

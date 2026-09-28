@@ -58,7 +58,8 @@ namespace volt::core {
 
             // Returns a data struct contaning the state and the window
             [[nodiscard]] const WindowState& getWindowState() const;
-
+            
+            // returns the GLFWwindow* of the window
             [[nodiscard]] GLFWwindow* getStandardHandle() const
             {
                 return m_handle;

@@ -7,9 +7,10 @@ namespace volt::graphics {
 
     struct RenderCommand {
         MeshResourceHandle mesh;
-        glm::mat4 transform;
         ShaderResourceHandle shader;
+        PipelineResourceHandle pipeline;
         uint16_t pass;
+        glm::mat4 transform;
 
         RenderCommand() = default;
 
