@@ -31,7 +31,7 @@ namespace volt::graphics {
 
             std::uint64_t m_state;
 
-            void buildState(PipelineDescriptor& desc)
+            void buildState(const PipelineDescriptor& desc)
             {
                 uint64_t state = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
 
@@ -87,7 +87,7 @@ namespace volt::graphics {
 
         public:
 
-            Pipeline(PipelineDescriptor& desc) {
+            Pipeline(const PipelineDescriptor& desc) {
                 this->buildState(desc);
             }
 
