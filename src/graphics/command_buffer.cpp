@@ -58,8 +58,16 @@ namespace volt::graphics {
 
         {
             std::lock_guard<std::mutex> lock(m_mutex); // get lock before proceeding
-            output = std::move(m_cmds); // move ptr across
-            // clear just to be safe
+            
+            output.reserve(output.size() + m_cmds.size());
+
+            output.insert(
+                output.end(),
+                std::make_move_iterator(m_cmds.begin()),
+                std::make_move_iterator(m_cmds.end())
+            );
+
+            // clear while keeping capcaity 
             m_cmds.clear();
         }
 
