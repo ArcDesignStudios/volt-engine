@@ -3,6 +3,16 @@
 
 namespace volt::graphics {
 
+    void CommandBuffer::calculateSortKey(RenderCommand& cmd)
+    {
+        uint64_t passBits     = static_cast<uint64_t>(cmd.pass) & 0xFFFF;
+        uint64_t pipelineBits = static_cast<uint64_t>(cmd.pipeline.id) & 0xFFFF;        
+        uint64_t shaderBits   = static_cast<uint64_t>(cmd.shader.id) & 0xFFFF;
+        uint64_t meshBits     = static_cast<uint64_t>(cmd.mesh.id) & 0xFFFF;
+
+        cmd.sortKey = (passBits << 48) | (pipelineBits << 32) | (shaderBits << 16) | meshBits;   
+    }
+
     CommandBuffer::CommandBuffer(CommandBuffer&& other) noexcept {
         // lock the 'other' object while moving data
         std::lock_guard<std::mutex> lock(other.m_mutex);
@@ -20,12 +30,13 @@ namespace volt::graphics {
     }
 
     // l value
-    void CommandBuffer::submitCommand(const RenderCommand& cmd) {
+    void CommandBuffer::submitCommand(RenderCommand& cmd) {
         if (!cmd.isValid()) {
             return;
         }
 
         std::lock_guard<std::mutex> lock(m_mutex); // release mutex automatically
+        this->calculateSortKey(cmd);
         m_cmds.push_back(cmd); // copy command to vector storage
     }
 
@@ -36,6 +47,7 @@ namespace volt::graphics {
         }
 
         std::lock_guard<std::mutex> lock(m_mutex); // release mutex automatically
+        this->calculateSortKey(cmd);
         m_cmds.push_back(std::move(cmd)); // move command to vector storage
     }
 

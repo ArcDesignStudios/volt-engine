@@ -14,6 +14,8 @@ namespace volt::graphics {
             std::vector<RenderCommand> m_cmds;
             mutable std::mutex m_mutex;
 
+            void calculateSortKey(RenderCommand& cmd);
+
         public:
 
             CommandBuffer() = default;
@@ -27,7 +29,7 @@ namespace volt::graphics {
 
             // note: moves command into internal buffer
             // note: for lvalues
-            void submitCommand(const RenderCommand& cmd);
+            void submitCommand(RenderCommand& cmd);
 
             // note: moves command into internal buffer
             // note: for rvalues

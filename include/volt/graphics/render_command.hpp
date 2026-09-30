@@ -8,24 +8,33 @@ namespace volt::graphics {
 
     struct RenderCommand {
 
-        MeshResourceHandle mesh;
-        ShaderResourceHandle shader;
-        PipelineResourceHandle pipeline;
-        glm::mat4 transform;
-        uint16_t pass;
+        private:
 
-        RenderCommand() = default;
+            friend class CommandBuffer;
+            friend class Renderer;
 
-        // allow moving & copying
-        RenderCommand(const RenderCommand&) = default;
-        RenderCommand& operator=(const RenderCommand&) = default;
-        RenderCommand(RenderCommand&&) noexcept = default;
-        RenderCommand& operator=(RenderCommand&&) noexcept = default;
+            uint64_t sortKey = 0;
 
-        // helper method
-        bool isValid() const
-        {
-            return (mesh.isValid() && shader.isValid());
-        }
+        public:
+
+            MeshResourceHandle mesh;
+            ShaderResourceHandle shader;
+            PipelineResourceHandle pipeline;
+            glm::mat4 transform;
+            uint16_t pass;
+
+            RenderCommand() = default;
+
+            // allow moving & copying
+            RenderCommand(const RenderCommand&) = default;
+            RenderCommand& operator=(const RenderCommand&) = default;
+            RenderCommand(RenderCommand&&) noexcept = default;
+            RenderCommand& operator=(RenderCommand&&) noexcept = default;
+
+            // helper method
+            bool isValid() const
+            {
+                return (mesh.isValid() && shader.isValid());
+            }
     };
 }

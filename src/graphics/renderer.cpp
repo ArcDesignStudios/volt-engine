@@ -30,6 +30,8 @@ namespace volt::graphics {
             windowState.width,
             windowState.height
         );
+
+        // set up camera
     }
 
     Renderer::~Renderer()
@@ -151,7 +153,6 @@ namespace volt::graphics {
 
     void Renderer::renderFrame(uint32_t width, uint32_t height)
     {
-
         // re-initalize swapchain if window size changes
         if (width != m_width || height != m_height) {
             if (width > 0 && height > 0) {
@@ -168,45 +169,84 @@ namespace volt::graphics {
         }
 
         bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(width), static_cast<uint16_t>(height));
-        bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x000000FF, 1.0f, 0); // black clear color (soild)
+        bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x000000FF, 1.0f, 0); // black clear color (solid)
         this->setCameraFrameSettings();
         bgfx::touch(0); // ensure screen always clears
+
+        // sort commands by key
+        std::sort(m_commandList.begin(), m_commandList.end(), 
+            [](const RenderCommand& a, const RenderCommand& b) {
+                return a.sortKey < b.sortKey;
+            }
+        );
         
-        // submit each command recorded
-        for (const auto& cmd : m_commandList) {
-            // set transform
-            bgfx::setTransform(&cmd.transform[0][0]);
+        // batch and submit each command
+        size_t i = 0;
+        const size_t commandCount = m_commandList.size();
 
-            // get handles and bind them
-            auto meshHandle = cmd.mesh;
+        while (i < commandCount) {
+            const auto& headCmd = m_commandList[i];
+
+            // copy handles bc m_resourceManager->get() must use a mutable refrence
+            auto meshHandle = headCmd.mesh;
+            auto shaderHandle = headCmd.shader;
+            auto pipelineHandle = headCmd.pipeline;
+
+            // validate resources for the batch head
             Mesh* mesh = m_resourceManager->get(meshHandle);
-            if (!mesh) {
-                continue; // just skip
-            }
-
-            auto shaderHandle = cmd.shader;
             Shader* shader = m_resourceManager->get(shaderHandle);
-            if (!shader) {
-                continue; // just skip
+            Pipeline* pipeline = m_resourceManager->get(pipelineHandle);
+
+            if (!mesh || !shader) {
+                i++;
+                continue;
             }
 
+            // find range [i, j] of back to back commands sharing same sortKey (same state)
+            size_t j = i + 1;
+            while (j < commandCount && m_commandList[j].sortKey == headCmd.sortKey) {
+                j++;
+            }
+
+            uint32_t numInstances = static_cast<uint32_t>(j - i);
+
+            // if there is more than 1 of an identical object, instance it 
+            if (numInstances > 1) {
+                const uint16_t stride = sizeof(glm::mat4);
+
+                // check transient instance buffer capacity
+                if (bgfx::getAvailInstanceDataBuffer(numInstances, stride) >= numInstances) {
+                    bgfx::InstanceDataBuffer idb;
+                    bgfx::allocInstanceDataBuffer(&idb, numInstances, stride);
+
+                    // cast buffer memory ptr to mt4 array ptr
+                    auto* instanceTransforms = reinterpret_cast<glm::mat4*>(idb.data);
+                    for (size_t k = 0; k < numInstances; ++k) {
+                        // assign matrix for index k
+                        instanceTransforms[k] = m_commandList[i + k].transform;
+                    }
+
+                    bgfx::setInstanceDataBuffer(&idb);
+                } else {
+                    // fallback if buffer is full
+                    bgfx::setTransform(glm::value_ptr(headCmd.transform));
+                }
+            } else {
+                bgfx::setTransform(glm::value_ptr(headCmd.transform));
+            }
+
+            // bind vertex & index buffers
             bgfx::setVertexBuffer(0, mesh->m_vbh);
             bgfx::setIndexBuffer(mesh->m_ibh);
 
-            auto pipelineHandle = cmd.pipeline;
-            Pipeline* pipeline = m_resourceManager->get(pipelineHandle);
-
-            uint64_t bgfxState;
-
-            if (!pipeline) {
-                bgfxState = BGFX_STATE_DEFAULT;
-            } else {
-                bgfxState = pipeline->getState();
-            }
-
+            // bind pipeline state
+            uint64_t bgfxState = pipeline ? pipeline->getState() : BGFX_STATE_DEFAULT;
             bgfx::setState(bgfxState);
 
-            bgfx::submit(cmd.pass, shader->getHandle());
+            bgfx::submit(headCmd.pass, shader->getHandle());
+
+            // go to next batch
+            i = j;
         }
 
         bgfx::frame();
