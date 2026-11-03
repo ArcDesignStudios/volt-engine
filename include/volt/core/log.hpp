@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <type_traits>
 
-#include "volt/volt_config.hpp"
+#include "volt_config.hpp"
 
 namespace volt::core {
 
