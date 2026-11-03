@@ -34,7 +34,7 @@ target_compile_definitions(volt-engine PUBLIC
 
 target_include_directories(volt-engine
     PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/
         ${CMAKE_CURRENT_SOURCE_DIR}/external/glm/glm
         ${CMAKE_CURRENT_SOURCE_DIR}/external/bgfx/bgfx/include
         ${CMAKE_CURRENT_SOURCE_DIR}/external/bgfx/bx/include
