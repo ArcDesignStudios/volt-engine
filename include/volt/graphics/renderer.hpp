@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include <mutex>
 
 #include "render_command.hpp"
 #include "resource_manager.hpp"
@@ -35,6 +36,8 @@ namespace volt::graphics {
     class Renderer
     {
         private:
+
+            std::mutex m_collectMutex;
 
             core::Window* m_window = nullptr; // window
             ResourceManager* m_resourceManager = nullptr; // resource manager

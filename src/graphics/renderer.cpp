@@ -7,6 +7,7 @@
 #include "bgfx/defines.h"
 #include "volt/core/log.hpp"
 #include "volt/core/window.hpp"
+#include "volt/volt_config.hpp"
 
 namespace volt::graphics {
 
@@ -17,6 +18,8 @@ namespace volt::graphics {
         m_vsync(desc.v_sync),
         m_init(init)
     {
+        m_commandList.reserve(CONFIG.RENDER_COMMAND_INIT_ALLOC_SIZE);
+
         auto& windowState = desc.window->getWindowState();
 
         m_width = windowState.width;
@@ -130,9 +133,11 @@ namespace volt::graphics {
     void Renderer::submitCommandBuffer(CommandBuffer& buffer)
     {
         // check if we are allowed to record
-        if (!m_recordEnabled) {
+        if (!m_recordEnabled || buffer.empty()) {
             return; // skip command submission
         }
+
+        std::lock_guard<std::mutex> lock(m_collectMutex);
 
         for (auto& cmd : buffer.exportCommands())
         {            
