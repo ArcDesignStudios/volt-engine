@@ -109,6 +109,8 @@ namespace volt::core::ecs {
 
             std::vector<uint32_t> m_generations;
             std::vector<EntityID> m_freeIDs;
+            std::vector<EntityID> m_activeEntities;
+            std::unordered_map<EntityID, size_t> m_activeEntityToID;
             EntityID m_nextID = 0;
 
             std::unordered_map<std::type_index, std::unique_ptr<IComponentPool>> m_pools;
@@ -141,8 +143,12 @@ namespace volt::core::ecs {
                     m_freeIDs.pop_back();
                 } else {
                     id = static_cast<EntityID>(m_generations.size());
-                    m_generations.emplace_back(); // gen defaults to 1
+                    m_generations.emplace_back(1); // gen defaults to 1
                 }
+
+                size_t activeIndex = m_activeEntities.size();
+                m_activeEntities.push_back(id);
+                m_activeEntityToID[id] = activeIndex;
 
                 return EntityHandle{id, m_generations[id]};
                 
@@ -165,6 +171,22 @@ namespace volt::core::ecs {
                     pair.second->remove(handle.id);
                 }
 
+                // remove from active entities list using swap and pop for fast removal
+                auto it = m_activeEntityToID.find(handle.id);
+                if (it != m_activeEntityToID.end()) {
+                    size_t indexToRemove = it->second;
+                    size_t lastIndex = m_activeEntities.size() - 1;
+
+                    if (indexToRemove != lastIndex) {
+                        EntityID lastEntityID = m_activeEntities[lastIndex];
+                        m_activeEntities[indexToRemove] = lastEntityID;
+                        m_activeEntityToID[lastEntityID] = indexToRemove;
+                    }
+
+                    m_activeEntities.pop_back();
+                    m_activeEntityToID.erase(handle.id);
+                }
+
                 uint32_t& gen = m_generations[handle.id];
                 gen++;
 
@@ -172,20 +194,28 @@ namespace volt::core::ecs {
             }
 
             template <typename T, typename... Args>
-            void addComponent(EntityID entity, Args&&... args) {
+            void addComponent(EntityHandle handle, Args&&... args) {
+                if (!this->isEntityValid(handle)) {
+                    return;
+                }
+
                 auto& pool = this->getPool<T>();
-                pool.add(entity, T(std::forward<Args>(args)...));
+                pool.add(handle.id, T(std::forward<Args>(args)...));
             }
 
             template<typename T>
-            T* getComponent(EntityID entity) {
+            T* getComponent(EntityHandle handle) {
+                if (!this->isEntityValid(handle)) {
+                    return nullptr;
+                }
+
                 std::type_index typeID = typeid(T);
 
                 auto it = m_pools.find(typeID);
                 if (it == m_pools.end()) {
                     return nullptr;
                 }
-                return static_cast<ComponentPool<T>*>(it->second.get())->get(entity);
+                return static_cast<ComponentPool<T>*>(it->second.get())->get(handle.id);
             }
 
             template<typename T>
