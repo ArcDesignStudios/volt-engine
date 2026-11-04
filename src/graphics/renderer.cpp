@@ -233,8 +233,15 @@ namespace volt::graphics {
 
                     bgfx::setInstanceDataBuffer(&idb);
                 } else {
-                    // fallback if buffer is full
-                    bgfx::setTransform(glm::value_ptr(headCmd.transform));
+                    // fallback if buffer is full, render one by one
+                    for (size_t k = i; k < j; ++k) {
+                        bgfx::setTransform(glm::value_ptr(m_commandList[k].transform));
+                        bgfx::setVertexBuffer(0, mesh->m_vbh);
+                        bgfx::setIndexBuffer(mesh->m_ibh);
+                        uint64_t bgfxState = pipeline ? pipeline->getState() : BGFX_STATE_DEFAULT;
+                        bgfx::setState(bgfxState);
+                        bgfx::submit(headCmd.pass, shader->getHandle());
+                    } 
                 }
             } else {
                 bgfx::setTransform(glm::value_ptr(headCmd.transform));
