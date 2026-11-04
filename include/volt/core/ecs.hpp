@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <typeindex>
 #include <unordered_map>
@@ -11,6 +12,26 @@
 namespace volt::core::ecs {
 
     using EntityID = uint32_t;
+
+    struct EntityHandle {
+        EntityID id = 0;
+        uint32_t gen = 0;
+
+        [[nodiscard]] bool isValid() const {
+            return id != std::numeric_limits<EntityID>::max() || gen != 0;
+        }
+
+        bool operator==(const EntityHandle& other) const {
+            return id == other.id && gen == other.gen;
+        }
+
+        bool operator!=(const EntityHandle& other) const {
+            return !(*this == other);
+        }
+
+    };
+
+    inline constexpr EntityHandle VOLT_INVALID_ENTITY_HANDLE{0, 0};
 
     struct IComponentPool {
 
@@ -86,6 +107,8 @@ namespace volt::core::ecs {
 
         private:
 
+            std::vector<uint32_t> m_generations;
+            std::vector<EntityID> m_freeIDs;
             EntityID m_nextID = 0;
 
             std::unordered_map<std::type_index, std::unique_ptr<IComponentPool>> m_pools;
@@ -109,8 +132,43 @@ namespace volt::core::ecs {
 
         public:
 
-            EntityID createEntity() {
-                return m_nextID++;
+            EntityHandle createEntity() {
+                EntityID id;
+                
+                // check if any stale ids are ready to be reused
+                if (!m_freeIDs.empty()) {
+                    id = m_freeIDs.back();
+                    m_freeIDs.pop_back();
+                } else {
+                    id = static_cast<EntityID>(m_generations.size());
+                    m_generations.emplace_back(); // gen defaults to 1
+                }
+
+                return EntityHandle{id, m_generations[id]};
+                
+            }
+
+            [[nodiscard]] bool isEntityValid(EntityHandle handle) const {
+                if (!handle.isValid() || handle.id >= m_generations.size()) {
+                    return false;
+                }
+
+                return m_generations[handle.id] == handle.gen;
+            }
+
+            void destroyEntity(EntityHandle handle) {
+                if (!this->isEntityValid(handle)) {
+                    return;
+                }
+
+                for (auto& pair : m_pools) {
+                    pair.second->remove(handle.id);
+                }
+
+                uint32_t& gen = m_generations[handle.id];
+                gen++;
+
+                m_freeIDs.push_back(handle.id);
             }
 
             template <typename T, typename... Args>
@@ -140,13 +198,7 @@ namespace volt::core::ecs {
                 }
 
                 return static_cast<ComponentPool<T>*>(it->second.get());
-            }
-
-            void destroyEntity(EntityID entity) {
-                for (auto& pair : m_pools) {
-                    pair.second->remove(entity);
-                }
-            }
+            } 
 
     };
 }
