@@ -187,7 +187,7 @@ namespace volt::core::ecs {
                     return;
                 }
 
-                auto& pool = this->getPool<T>();
+                auto* pool = this->getPool<T>();
                 pool.add(handle.id, T(std::forward<Args>(args)...));
             }
 
