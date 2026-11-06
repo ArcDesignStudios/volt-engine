@@ -115,23 +115,6 @@ namespace volt::core::ecs {
 
             std::unordered_map<std::type_index, std::unique_ptr<IComponentPool>> m_pools;
 
-            // Get pool for type T (create one if it doesn't exist)
-            template<typename T>
-            ComponentPool<T>& getPool() {
-                std::type_index typeID = typeid(T);
-
-                auto it = m_pools.find(typeID);
-                if (it == m_pools.end()) {
-
-                    auto newPool = std::make_unique<ComponentPool<T>>();
-                    ComponentPool<T>* rawPtr = newPool.get();
-
-                    m_pools[typeID] = std::move(newPool);
-                    return *rawPtr;
-                }
-                return static_cast<ComponentPool<T>*>(it->second.get());
-            }
-
         public:
 
             EntityHandle createEntity() {
@@ -171,7 +154,7 @@ namespace volt::core::ecs {
                     pair.second->remove(handle.id);
                 }
 
-                // remove from active entities list using swap and pop for fast removal
+                
                 auto it = m_activeEntityToID.find(handle.id);
                 if (it != m_activeEntityToID.end()) {
                     size_t indexToRemove = it->second;
@@ -218,13 +201,18 @@ namespace volt::core::ecs {
                 return static_cast<ComponentPool<T>*>(it->second.get())->get(handle.id);
             }
 
-            template<typename T>
+            // Get pool for type T (create one if it doesn't exist)
+            template <typename T>
             ComponentPool<T>* getPool() {
                 std::type_index typeID = typeid(T);
 
                 auto it = m_pools.find(typeID);
                 if (it == m_pools.end()) {
-                    return nullptr;
+                    auto newPool = std::make_unique<ComponentPool<T>>();
+                    ComponentPool<T>* rawPtr = newPool.get();
+
+                    m_pools[typeID] = std::move(newPool);
+                    return rawPtr;
                 }
 
                 return static_cast<ComponentPool<T>*>(it->second.get());
