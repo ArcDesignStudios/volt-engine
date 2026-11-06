@@ -111,8 +111,6 @@ namespace volt::core::ecs {
             std::vector<EntityID> m_freeIDs;
             std::vector<EntityID> m_activeEntities;
             std::unordered_map<EntityID, size_t> m_activeEntityToID;
-            EntityID m_nextID = 0;
-
             std::unordered_map<std::type_index, std::unique_ptr<IComponentPool>> m_pools;
 
         public:
@@ -143,6 +141,13 @@ namespace volt::core::ecs {
                 }
 
                 return m_generations[handle.id] == handle.gen;
+            }
+
+            [[nodiscard]] EntityHandle getHandleFromID(EntityID id) const {
+                if (id >= m_generations.size()) {
+                    return VOLT_INVALID_ENTITY_HANDLE;
+                }
+                return EntityHandle{ id, m_generations[id] };
             }
 
             void destroyEntity(EntityHandle handle) {
