@@ -188,7 +188,7 @@ namespace volt::core::ecs {
                 }
 
                 auto* pool = this->getPool<T>();
-                pool.add(handle.id, T(std::forward<Args>(args)...));
+                pool->add(handle.id, T(std::forward<Args>(args)...));
             }
 
             template<typename T>
