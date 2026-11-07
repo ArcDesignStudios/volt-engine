@@ -55,6 +55,8 @@ namespace volt::graphics {
         void setPosition(const glm::vec3& position) { m_position = position; }
         void setTarget(const glm::vec3& target) { m_target = target; }
         void setFov(float fov) { m_fov = fov; }
+        void setNearPlane(float nearPlane) { m_near_plane = nearPlane;}
+        void setFarPlane(float farPlane) { m_far_plane = farPlane;}
 
         const glm::dvec3& getPosition() const { return m_position; }
         const glm::dvec3& getTarget() const { return m_target; }
