@@ -11,10 +11,10 @@
 #include <vector>
 #include <mutex>
 
-#include "render_command.hpp"
-#include "resource_manager.hpp"
-#include "command_buffer.hpp"
-#include "camera.hpp"
+#include "volt/graphics/render_command.hpp"
+#include "volt/graphics/resource_manager.hpp"
+#include "volt/graphics/command_buffer.hpp"
+#include "volt/graphics/camera.hpp"
 
 // forward declares
 

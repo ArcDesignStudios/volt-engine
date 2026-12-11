@@ -6,7 +6,7 @@
 #include <vector>
 #include <any>
 
-#include "log.hpp"
+#include "volt/core/log.hpp"
 
 namespace volt::core {
 

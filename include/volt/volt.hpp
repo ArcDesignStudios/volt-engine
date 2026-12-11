@@ -7,22 +7,34 @@
 
 // Config
 
-#include "volt_config.hpp"
+#include "volt/volt_config.hpp"
 
 // Core
 
-#include "core/log.hpp"
-#include "core/window.hpp"
-#include "core/input.hpp"
-#include "core/ecs.hpp"
-#include "core/event.hpp"
+#include "volt/core/log.hpp"
+#include "volt/core/window.hpp"
+#include "volt/core/input.hpp"
+#include "volt/core/event.hpp"
 
 // Graphics
 
-#include "graphics/renderer.hpp"
-#include "graphics/render_command.hpp"
-#include "graphics/vertex.hpp"
-#include "graphics/resource_manager.hpp"
-#include "graphics/shader.hpp"
-#include "graphics/command_buffer.hpp"
-#include "graphics/camera.hpp"
+#include "volt/graphics/renderer.hpp"
+#include "volt/graphics/render_command.hpp"
+#include "volt/graphics/vertex.hpp"
+#include "volt/graphics/resource_manager.hpp"
+#include "volt/graphics/shader.hpp"
+#include "volt/graphics/command_buffer.hpp"
+#include "volt/graphics/camera.hpp"
+
+// ECS
+
+#include "volt/ecs/ecs.hpp"
+#include "volt/ecs/core_components.hpp"
+#include "volt/ecs/graphics_components.hpp"
+#include "volt/ecs/ui_components.hpp"
+
+// UI
+
+#include "volt/ui/ui_element.hpp"
+#include "volt/ui/ui_renderer.hpp"
+

@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace volt::core::ecs {
+namespace volt::ecs {
 
     using EntityID = uint32_t;
 

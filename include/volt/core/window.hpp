@@ -9,7 +9,7 @@
 #include <memory>
 #include <string>
 
-#include "input.hpp"
+#include "volt/core/input.hpp"
 
 struct GLFWwindow;
 

@@ -2,7 +2,7 @@
 
 #include <glm/glm.hpp>
 
-#include "resource_manager.hpp"
+#include "volt/graphics/resource_manager.hpp"
 
 namespace volt::graphics {
 
