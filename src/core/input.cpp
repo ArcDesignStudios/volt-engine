@@ -146,16 +146,16 @@ namespace volt::core {
 
     void Input::cursorPositionCallback(Window* win, double xpos, double ypos) {
         auto& mouse = const_cast<WindowState&>(win->getWindowState()).input_state.mouse;
-        mouse.xDelta = xpos - mouse.xPosition;
-        mouse.yDelta = ypos - mouse.yPosition;
+        mouse.xDelta += xpos - mouse.xPosition;
+        mouse.yDelta += ypos - mouse.yPosition;
         mouse.xPosition = xpos;
         mouse.yPosition = ypos;
     }
 
     void Input::scrollCallback(Window* win, double xoffset, double yoffset) {
         auto& mouse = const_cast<WindowState&>(win->getWindowState()).input_state.mouse;
-        mouse.xScrollDelta = xoffset;
-        mouse.yScrollDelta = yoffset;
+        mouse.xScrollDelta += xoffset;
+        mouse.yScrollDelta += yoffset;
     }
 
     // --- Key Mapping ---
