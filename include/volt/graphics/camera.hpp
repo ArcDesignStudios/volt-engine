@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 
 #include "volt/volt_config.hpp"
@@ -27,6 +28,7 @@ namespace volt::graphics {
         glm::dvec3 m_position;
         glm::dvec3 m_target;
         glm::dvec3 m_up_vec;
+        glm::dvec3 m_rotation{0.0, 0.0, 0.0};                  // Euler angles in degrees (pitch, yaw, roll)
 
         float m_fov;
         float m_aspect_ratio;
@@ -52,14 +54,42 @@ namespace volt::graphics {
         ~Camera() = default;
 
         void setAspectRatio(float aspect_ratio) { m_aspect_ratio = aspect_ratio; }
-        void setPosition(const glm::vec3& position) { m_position = position; }
-        void setTarget(const glm::vec3& target) { m_target = target; }
+        void setPosition(const glm::dvec3& position) { m_position = position; }
+        void setTarget(const glm::dvec3& target) { m_target = target; }
         void setFov(float fov) { m_fov = fov; }
-        void setNearPlane(float nearPlane) { m_near_plane = nearPlane;}
-        void setFarPlane(float farPlane) { m_far_plane = farPlane;}
+        void setNearPlane(float nearPlane) { m_near_plane = nearPlane; }
+        void setFarPlane(float farPlane) { m_far_plane = farPlane; }
+
+        void setRotation(const glm::dvec3& eulerDegrees)
+        {
+            m_rotation = eulerDegrees;
+
+            double clampedPitch = glm::clamp(eulerDegrees.x, -89.9, 89.9);
+            double pitch = glm::radians(clampedPitch);
+            double yaw   = glm::radians(eulerDegrees.y);
+            double roll  = glm::radians(eulerDegrees.z);
+
+            glm::dvec3 forward;
+            forward.x = std::sin(yaw) * std::cos(pitch);
+            forward.y = std::sin(pitch);
+            forward.z = std::cos(yaw) * std::cos(pitch);
+            forward = glm::normalize(forward);
+
+            glm::dvec3 worldUp{0.0, 1.0, 0.0};
+            glm::dvec3 right = glm::normalize(glm::cross(worldUp, forward));
+            glm::dvec3 up    = glm::cross(forward, right);
+
+            if (roll != 0.0) {
+                up = up * std::cos(roll) + right * std::sin(roll);
+            }
+
+            m_up_vec = glm::normalize(up);
+            m_target = m_position + forward;
+        }
 
         const glm::dvec3& getPosition() const { return m_position; }
         const glm::dvec3& getTarget() const { return m_target; }
+        const glm::dvec3& getRotation() const { return m_rotation; }
         
         glm::mat4 getViewMatrix() const
         {
@@ -71,7 +101,7 @@ namespace volt::graphics {
             glm::dvec3 relPos{0.0, 0.0, 0.0};
 
             return static_cast<glm::mat4>(
-                glm::lookAt(relPos, relTarget, glm::dvec3(m_up_vec))
+                glm::lookAtLH(relPos, relTarget, glm::dvec3(m_up_vec))
             );
         }
 
@@ -81,7 +111,7 @@ namespace volt::graphics {
                 // open gl type
                 return glm::perspectiveLH_NO(glm::radians(m_fov), m_aspect_ratio, m_near_plane, m_far_plane);
             }
-            return glm::perspective(glm::radians(m_fov), m_aspect_ratio, m_near_plane, m_far_plane);
+            return glm::perspectiveLH_ZO(glm::radians(m_fov), m_aspect_ratio, m_near_plane, m_far_plane);
         }
 
         uint16_t getViewID() const

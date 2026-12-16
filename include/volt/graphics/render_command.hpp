@@ -6,6 +6,11 @@
 
 namespace volt::graphics {
 
+    enum class RenderPass : uint16_t {
+        Scene = 0,
+        UI = 1
+    };
+
     struct RenderCommand {
 
         private:
@@ -19,9 +24,13 @@ namespace volt::graphics {
 
             MeshResourceHandle mesh;
             ShaderResourceHandle shader;
+            TextureResourceHandle texture;
             PipelineResourceHandle pipeline;
             glm::mat4 transform;
-            uint16_t pass;
+            RenderPass pass;
+
+            uint32_t startIndex = 0;
+            uint32_t numIndices = 0;
 
             RenderCommand() = default;
 
@@ -38,3 +47,4 @@ namespace volt::graphics {
             }
     };
 }
+

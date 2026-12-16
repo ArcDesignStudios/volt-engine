@@ -1,26 +1,22 @@
 #pragma once
 
-#include <glm/glm.hpp>
+#include <memory>
+#include "volt/ui/ui_element.hpp"
 
 namespace volt::ecs {
 
-    // Everything a UI entity needs by default
-    struct UIComponent {
-        glm::vec2 position {0.0f, 0.0f};
-        glm::vec2 absolutePosition {0.0f, 0.0f};
-        glm::vec2 size {50.0f, 50.0f};
-        bool visible = true;
-        int zIndex {0};
-    };
+    /// Attaches a retained-mode UI hierarchy to an ECS entity.
+    struct UICanvasComponent {
 
-    // Base Componenet for visible UI element components (e.g., buttons, text)
-    struct UIFrameComponent {
-        glm::vec4 backgroundColor {1.0f, 1.0f, 1.0f, 1.0f}; // default to white
-        glm::vec4 borderColor {0.0f, 0.0f, 0.0f, 1.0f}; // default to black
-        float borderWidth {1.0f};
-        float cornerRadius {4.0f};
+        std::shared_ptr<volt::ui::UIElement> root = []() {
+            auto element = std::make_shared<volt::ui::UIElement>();
+            // Init background to transparent as it's a canvas
+            element->style.backgroundColor.a = 0.0f;
+            return element;
+        }();
+
+        int sortOrder = 0;
+
     };
 
 }
-
-

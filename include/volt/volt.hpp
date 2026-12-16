@@ -25,6 +25,9 @@
 #include "volt/graphics/shader.hpp"
 #include "volt/graphics/command_buffer.hpp"
 #include "volt/graphics/camera.hpp"
+#include "volt/graphics/texture.hpp"
+#include "volt/graphics/font.hpp"
+#include "volt/graphics/text.hpp"
 
 // ECS
 
@@ -37,4 +40,5 @@
 
 #include "volt/ui/ui_element.hpp"
 #include "volt/ui/ui_renderer.hpp"
+#include "volt/ui/ui_types.hpp"
 

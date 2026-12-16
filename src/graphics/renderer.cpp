@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <utility>
 
 #include <bgfx/bgfx.h>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 #include "volt/graphics/renderer.hpp"
@@ -19,6 +21,21 @@ namespace volt::graphics {
         m_init(init)
     {
         m_commandList.reserve(CONFIG.RENDER_COMMAND_INIT_ALLOC_SIZE);
+
+        // create sampler uniform and 1x1 white fallback texture
+        m_texColorUniform = bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
+
+        uint32_t white = 0xFFFFFFFF;
+        m_fallbackTexture = bgfx::createTexture2D(
+            1,
+            1,
+            false,
+            1,
+            bgfx::TextureFormat::RGBA8,
+            BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP,
+            bgfx::copy(&white, sizeof(white))
+        );
+
 
         auto& windowState = desc.window->getWindowState();
 
@@ -39,6 +56,20 @@ namespace volt::graphics {
 
     Renderer::~Renderer()
     {
+        // destroy color uniform and fallback texture
+
+        if (bgfx::isValid(m_texColorUniform)) {
+            bgfx::destroy(m_texColorUniform);
+            m_texColorUniform = BGFX_INVALID_HANDLE;
+        }
+
+        if (bgfx::isValid(m_fallbackTexture)) {
+            bgfx::destroy(m_fallbackTexture);
+            m_fallbackTexture = BGFX_INVALID_HANDLE;
+        }
+
+        // log destruction
+
         auto& windowState = m_window->getWindowState();
         core::Logger::log(
             core::LogType::Info,
@@ -173,14 +204,33 @@ namespace volt::graphics {
             }
         }
 
-        bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(width), static_cast<uint16_t>(height));
-        bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x000000FF, 1.0f, 0); // black clear color (solid)
-        this->setCameraFrameSettings();
-        bgfx::touch(0); // ensure screen always clears
+        constexpr auto kSceneView = static_cast<bgfx::ViewId>(RenderPass::Scene);
+        constexpr auto kUIView    = static_cast<bgfx::ViewId>(RenderPass::UI);
 
-        // sort commands by key
-        std::sort(m_commandList.begin(), m_commandList.end(), 
+        // RenderPass::Scene (View 0): 3D Scene
+        bgfx::setViewRect(kSceneView, 0, 0, static_cast<uint16_t>(width), static_cast<uint16_t>(height));
+        bgfx::setViewClear(kSceneView, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x000000FF, 1.0f, 0); // black clear color (solid)
+        this->setCameraFrameSettings();
+        bgfx::touch(kSceneView); // ensure screen always clears
+
+        // RenderPass::UI (View 1): 2D UI (top-left origin, sequential draw order, no clear)
+        bgfx::setViewRect(kUIView, 0, 0, static_cast<uint16_t>(width), static_cast<uint16_t>(height));
+        bgfx::setViewMode(kUIView, bgfx::ViewMode::Sequential);
+        {
+            bool homogeneousDepth = bgfx::getCaps()->homogeneousDepth;
+            glm::mat4 uiView(1.0f);
+            glm::mat4 uiProj = homogeneousDepth
+                ? glm::orthoLH_NO(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, -1.0f, 1.0f)
+                : glm::orthoLH_ZO(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, -1.0f, 1.0f);
+            bgfx::setViewTransform(kUIView, glm::value_ptr(uiView), glm::value_ptr(uiProj));
+        }
+
+        // sort commands by pass then sortKey (stable_sort preserves UI submission order on equal keys)
+        std::stable_sort(m_commandList.begin(), m_commandList.end(), 
             [](const RenderCommand& a, const RenderCommand& b) {
+                if (a.pass != b.pass) {
+                    return a.pass < b.pass;
+                }
                 return a.sortKey < b.sortKey;
             }
         );
@@ -190,6 +240,7 @@ namespace volt::graphics {
         const size_t commandCount = m_commandList.size();
 
         while (i < commandCount) {
+
             const auto& headCmd = m_commandList[i];
 
             // copy handles bc m_resourceManager->get() must use a mutable refrence
@@ -207,9 +258,31 @@ namespace volt::graphics {
                 continue;
             }
 
-            // find range [i, j] of back to back commands sharing same sortKey (same state)
+            uint64_t bgfxState = pipeline ? pipeline->getState() : BGFX_STATE_DEFAULT;
+            const auto viewId = static_cast<bgfx::ViewId>(headCmd.pass);
+
+            // indexed slice commands (e.g. UI batches) are drawn individually without instancing
+            if (headCmd.numIndices > 0) {
+
+                bgfx::setTransform(glm::value_ptr(headCmd.transform));
+
+                this->bindMesh(mesh, headCmd.startIndex, headCmd.numIndices);
+                this->bindTexture(headCmd.texture);
+                bgfx::setState(bgfxState);
+
+                bgfx::submit(viewId, shader->getHandle());
+
+                i++;
+                continue;
+            }
+
+            // find range [i, j] of back to back commands sharing same pass and sortKey (same state)
             size_t j = i + 1;
-            while (j < commandCount && m_commandList[j].sortKey == headCmd.sortKey) {
+            while (j < commandCount
+                && m_commandList[j].pass == headCmd.pass
+                && m_commandList[j].sortKey == headCmd.sortKey
+                && m_commandList[j].texture == headCmd.texture
+                && m_commandList[j].numIndices == 0) {
                 j++;
             }
 
@@ -232,30 +305,35 @@ namespace volt::graphics {
                     }
 
                     bgfx::setInstanceDataBuffer(&idb);
+                    bgfx::setTransform(glm::value_ptr(headCmd.transform));
+
+                    this->bindMesh(mesh, 0, 0);
+                    this->bindTexture(headCmd.texture);
+
+                    bgfx::setState(bgfxState);
+                    bgfx::submit(viewId, shader->getHandle());
+
                 } else {
                     // fallback if buffer is full, render one by one
                     for (size_t k = i; k < j; ++k) {
+
                         bgfx::setTransform(glm::value_ptr(m_commandList[k].transform));
-                        bgfx::setVertexBuffer(0, mesh->m_vbh);
-                        bgfx::setIndexBuffer(mesh->m_ibh);
-                        uint64_t bgfxState = pipeline ? pipeline->getState() : BGFX_STATE_DEFAULT;
+
+                        this->bindMesh(mesh, 0, 0);
+                        this->bindTexture(m_commandList[k].texture);
                         bgfx::setState(bgfxState);
-                        bgfx::submit(headCmd.pass, shader->getHandle());
+
+                        bgfx::submit(viewId, shader->getHandle());
                     } 
                 }
             } else {
+
                 bgfx::setTransform(glm::value_ptr(headCmd.transform));
+                this->bindMesh(mesh, 0, 0);
+                this->bindTexture(headCmd.texture);
+                bgfx::setState(bgfxState);
+                bgfx::submit(viewId, shader->getHandle());
             }
-
-            // bind vertex & index buffers
-            bgfx::setVertexBuffer(0, mesh->m_vbh);
-            bgfx::setIndexBuffer(mesh->m_ibh);
-
-            // bind pipeline state
-            uint64_t bgfxState = pipeline ? pipeline->getState() : BGFX_STATE_DEFAULT;
-            bgfx::setState(bgfxState);
-
-            bgfx::submit(headCmd.pass, shader->getHandle());
 
             // go to next batch
             i = j;
@@ -280,5 +358,33 @@ namespace volt::graphics {
 
         }
     }
+
+    void Renderer::bindMesh(const Mesh* mesh, uint32_t startIndex, uint32_t numIndices)
+    {
+        uint32_t count = (numIndices > 0) ? numIndices : UINT32_MAX;
+
+        if (mesh->m_type == MeshType::Dynamic) {
+
+            bgfx::setVertexBuffer(0, mesh->m_dvbh);
+            bgfx::setIndexBuffer(mesh->m_dibh, startIndex, count);
+
+        } else {
+            bgfx::setVertexBuffer(0, mesh->m_vbh);
+            bgfx::setIndexBuffer(mesh->m_ibh, startIndex, count);
+        }
+    }
+
+    void Renderer::bindTexture(TextureResourceHandle handle)
+    {
+        Texture* tex = m_resourceManager->get(handle);
+
+        // get the underlying handle, otherwise use the fallback
+        bgfx::TextureHandle targetHandle = (tex && tex->isValid()) ? tex->m_handle : m_fallbackTexture;
+
+        if (bgfx::isValid(m_texColorUniform) && bgfx::isValid(targetHandle)) {
+            bgfx::setTexture(0, m_texColorUniform, targetHandle);
+        }
+    }
+
 
 }

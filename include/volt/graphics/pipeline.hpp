@@ -5,6 +5,9 @@
 
 namespace volt::graphics {
 
+    class ResourceManager;
+    class Renderer;
+
     enum class PipelineCullMode {
         None, // double-sided
         CW, // clock wise
@@ -30,6 +33,13 @@ namespace volt::graphics {
         private:
 
             std::uint64_t m_state;
+
+            friend class ResourceManager;
+            friend class Renderer;
+
+            explicit Pipeline(const PipelineDescriptor& desc) {
+                this->buildState(desc);
+            }
 
             void buildState(const PipelineDescriptor& desc)
             {
@@ -86,10 +96,6 @@ namespace volt::graphics {
             }
 
         public:
-
-            Pipeline(const PipelineDescriptor& desc) {
-                this->buildState(desc);
-            }
 
             ~Pipeline() = default;
 

@@ -4,10 +4,17 @@ namespace volt::graphics {
 
     void CommandBuffer::calculateSortKey(RenderCommand& cmd)
     {
-        uint64_t passBits     = static_cast<uint64_t>(cmd.pass) & 0xFFFF;
+        uint64_t passBits = static_cast<uint64_t>(cmd.pass) & 0xFFFF;
+
+        // if UI, skip packing everything and just pack the render pass
+        if (cmd.pass == RenderPass::UI) {
+            cmd.sortKey = (passBits << 48);
+            return;
+        }
+
         uint64_t pipelineBits = static_cast<uint64_t>(cmd.pipeline.id) & 0xFFFF;        
-        uint64_t shaderBits   = static_cast<uint64_t>(cmd.shader.id) & 0xFFFF;
-        uint64_t meshBits     = static_cast<uint64_t>(cmd.mesh.id) & 0xFFFF;
+        uint64_t shaderBits = static_cast<uint64_t>(cmd.shader.id) & 0xFFFF;
+        uint64_t meshBits = static_cast<uint64_t>(cmd.mesh.id) & 0xFFFF;
 
         cmd.sortKey = (passBits << 48) | (pipelineBits << 32) | (shaderBits << 16) | meshBits;   
     }

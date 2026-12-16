@@ -22,19 +22,30 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(VOLT_SHADERC_EXECUTABLE $<TARGET_FILE:shaderc> PARENT_SCOPE)
 
 add_library(volt-engine
+    
     # Core
+
     src/core/window.cpp
     src/core/input.cpp
 
     # Graphics
+
     src/graphics/renderer.cpp
     src/graphics/command_buffer.cpp
+    src/graphics/texture.cpp
+    src/graphics/font.cpp
+    src/graphics/text.cpp
+
+    # UI
+
+    src/ui/ui_renderer.cpp
 )
 
 target_compile_features(volt-engine PUBLIC cxx_std_20)
 
 target_compile_definitions(volt-engine PUBLIC
     VOLT_SHADER_PATH="${VOLT_SHADER_PATH}"
+    VOLT_FONT_PATH="${VOLT_FONT_PATH}"
 )
 
 target_include_directories(volt-engine
@@ -42,6 +53,7 @@ target_include_directories(volt-engine
         ${CMAKE_CURRENT_SOURCE_DIR}/include
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/stb 
 )
 
 # Target linking propagates include paths cleanly without hardcoded external/... folders

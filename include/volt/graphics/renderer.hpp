@@ -50,15 +50,21 @@ namespace volt::graphics {
             uint32_t m_width; // cached window size
             uint32_t m_height; // cached window size
 
+            // texture sampler uniform and 1x1 white fallback for untextured draw calls
+            bgfx::UniformHandle m_texColorUniform = BGFX_INVALID_HANDLE;
+            bgfx::TextureHandle m_fallbackTexture = BGFX_INVALID_HANDLE;
+
             bgfx::Init m_init;
             
-
             Renderer(const RendererDescriptor& desc, bgfx::Init& init);
 
              // executes all stored commands
             void renderFrame(uint32_t width, uint32_t height);
 
             void setCameraFrameSettings();
+
+            void bindMesh(const Mesh* mesh, uint32_t startIndex, uint32_t numIndices);
+            void bindTexture(TextureResourceHandle handle);
 
         public:
 
