@@ -102,12 +102,15 @@ compile_shader() {
     
     local shader_folder=$(dirname "$shader")
     local varying_def="$shader_folder/varying.def.sc"
+    if [[ ! -f "$varying_def" ]]; then
+        varying_def="$SHADER_DIR/varying.def.sc"
+    fi
     local shader_name=$(basename "$shader" .sc)
-    local out_dir="$shader_folder/compiled/$platform"
+    local out_dir="$SHADER_DIR/compiled/$platform"
     
     # Validate varying.def.sc exists
     if [[ ! -f "$varying_def" ]]; then
-        echo "  Error: varying.def.sc not found in $shader_folder"
+        echo "  Error: varying.def.sc not found in $shader_folder or $SHADER_DIR"
         return 1
     fi
     

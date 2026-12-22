@@ -1,9 +1,8 @@
 #pragma once
 
-#include <mutex>
 #include <vector>
 
-#include "render_command.hpp"
+#include "volt/graphics/render_command.hpp"
 
 namespace volt::graphics {
 
@@ -12,7 +11,8 @@ namespace volt::graphics {
         private:
 
             std::vector<RenderCommand> m_cmds;
-            mutable std::mutex m_mutex;
+
+            void calculateSortKey(RenderCommand& cmd);
 
         public:
 
@@ -27,7 +27,7 @@ namespace volt::graphics {
 
             // note: moves command into internal buffer
             // note: for lvalues
-            void submitCommand(const RenderCommand& cmd);
+            void submitCommand(RenderCommand& cmd);
 
             // note: moves command into internal buffer
             // note: for rvalues
@@ -35,7 +35,10 @@ namespace volt::graphics {
 
             // thread safe command export, uses std::move
             // note: auto clears buffer while retaining capacity
-            std::vector<RenderCommand> exportCommands();
+            [[nodiscard]] std::vector<RenderCommand> exportCommands();
+
+            [[nodiscard]] bool empty() const { return m_cmds.empty(); }
+            [[nodiscard]] size_t size() const { return m_cmds.size(); }
 
     };
 

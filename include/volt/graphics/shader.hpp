@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <fstream>
 #include <ios>
-#include <memory>
 #include <string>
 #include <filesystem>
 #include <string_view>
@@ -198,11 +197,6 @@ namespace volt::graphics {
                     );
                 }
 
-            }
-
-            [[nodiscard]] std::unique_ptr<Shader> create(const ShaderDescriptor& desc)
-            {
-                return std::unique_ptr<Shader>(new Shader(desc));
             }
 
             void destroy()

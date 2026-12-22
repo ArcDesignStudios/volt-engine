@@ -96,6 +96,7 @@ namespace volt::core {
 
     void Window::pollEvents()
     {
+        m_state.input_state.clearFrameDeltas();
         glfwPollEvents();
     }
 

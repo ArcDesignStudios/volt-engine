@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 
 // third party config
@@ -17,11 +18,16 @@
     #define VOLT_SHADER_PATH "shaders"
 #endif
 
+#ifndef VOLT_RENDER_COMMAND_INIT_ALLOC_SIZE
+    #define VOLT_RENDER_COMMAND_INIT_ALLOC_SIZE 10000
+#endif
+
 namespace volt {
 
     struct Config {
         
         std::string SHADER_PATH = VOLT_SHADER_PATH;
+        size_t RENDER_COMMAND_INIT_ALLOC_SIZE = VOLT_RENDER_COMMAND_INIT_ALLOC_SIZE;
 
     };
 

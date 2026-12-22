@@ -7,8 +7,11 @@
 
 #include "volt/core/log.hpp"
 
+#include "volt/graphics/font.hpp"
 #include "volt/graphics/mesh.hpp"
 #include "volt/graphics/shader.hpp"
+#include "volt/graphics/texture.hpp"
+#include "volt/graphics/pipeline.hpp"
 
 namespace volt::graphics {
 
@@ -48,16 +51,22 @@ namespace volt::graphics {
     template<typename T>
     inline constexpr ResourceHandle<T> VOLT_INVALID_RESOURCE_HANDLE {0,0};
 
+    using FontResourceHandle = ResourceHandle<Font>;
     using MeshResourceHandle = ResourceHandle<Mesh>;
     using ShaderResourceHandle = ResourceHandle<Shader>;
+    using TextureResourceHandle = ResourceHandle<Texture>;
+    using PipelineResourceHandle = ResourceHandle<Pipeline>;
 
     class ResourceManager
     {
         private:
 
             std::tuple<
+                ResourcePool<Font>,
                 ResourcePool<Mesh>,
-                ResourcePool<Shader>
+                ResourcePool<Shader>,
+                ResourcePool<Texture>,
+                ResourcePool<Pipeline>
             > m_resourcePools;
 
             template<typename T>
@@ -103,14 +112,14 @@ namespace volt::graphics {
                 auto& pool = getPool<ResourceType>();
 
                 // if value is out of range discard it
-                if (handle.id >=pool.slots.size()) {
-                    handle = VOLT_INVALID_RESOURCE_HANDLE<ResourceType>;
+                if (handle.id >=pool.slots.size()) { 
                     core::Logger::log(
                         core::LogType::Warning,
                         true,
                         "ResourceManager: failed to destroy object with id={} - out of range!",
                         handle.id
                     );
+                    handle = VOLT_INVALID_RESOURCE_HANDLE<ResourceType>;
                     return;
                 }
 
@@ -167,8 +176,11 @@ namespace volt::graphics {
             }
 
             void shutdown() {
+                clearPool<Font>();
                 clearPool<Mesh>();
                 clearPool<Shader>();
+                clearPool<Texture>();
+                clearPool<Pipeline>();
             }
     };
 
