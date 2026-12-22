@@ -6,6 +6,7 @@
 
 namespace volt::graphics {
 
+    // note: maps to bgfx render passes
     enum class RenderPass : uint16_t {
         Scene = 0,
         UI = 1

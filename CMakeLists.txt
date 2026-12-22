@@ -35,6 +35,7 @@ add_library(volt-engine
     src/graphics/texture.cpp
     src/graphics/font.cpp
     src/graphics/text.cpp
+    src/graphics/glb_loader.cpp
 
     # UI
 
@@ -53,7 +54,8 @@ target_include_directories(volt-engine
         ${CMAKE_CURRENT_SOURCE_DIR}/include
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/stb 
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/stb
+        ${CMAKE_CURRENT_SOURCE_DIR}/external/cgltf
 )
 
 # Target linking propagates include paths cleanly without hardcoded external/... folders

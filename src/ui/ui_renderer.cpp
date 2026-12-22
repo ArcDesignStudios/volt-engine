@@ -130,10 +130,10 @@ namespace volt::ui {
         const float y1 = y0 + element.computedSize.y;
 
         // CW winding (TL -> TR -> BR -> BL); layout: { x, y, z, abgr, u, v }
-        m_vertices.push_back({x0, y0, 0.0f, abgr, 0.0f, 0.0f});
-        m_vertices.push_back({x1, y0, 0.0f, abgr, 1.0f, 0.0f});
-        m_vertices.push_back({x1, y1, 0.0f, abgr, 1.0f, 1.0f});
-        m_vertices.push_back({x0, y1, 0.0f, abgr, 0.0f, 1.0f});
+        m_vertices.push_back({x0, y0, 0.0f, 0.0f, 0.0f, 1.0f, abgr, 0.0f, 0.0f});
+        m_vertices.push_back({x1, y0, 0.0f, 0.0f, 0.0f, 1.0f, abgr, 1.0f, 0.0f});
+        m_vertices.push_back({x1, y1, 0.0f, 0.0f, 0.0f, 1.0f, abgr, 1.0f, 1.0f});
+        m_vertices.push_back({x0, y1, 0.0f, 0.0f, 0.0f, 1.0f, abgr, 0.0f, 1.0f}); 
 
         // Two triangles split along the TL-BR diagonal
         m_indices.push_back(baseVertex + 0);

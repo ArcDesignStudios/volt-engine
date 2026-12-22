@@ -32,9 +32,6 @@ namespace volt::graphics {
 
             return static_cast<glm::mat4>(m);    
         }
-
-
-
     };
 
 }
