@@ -28,6 +28,7 @@
 #include "volt/graphics/texture.hpp"
 #include "volt/graphics/font.hpp"
 #include "volt/graphics/text.hpp"
+#include "volt/graphics/glb_loader.hpp"
 
 // ECS
 
