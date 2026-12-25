@@ -213,7 +213,7 @@ external/           Git submodules
 
 ## Contributing
 
-Contributions are welcome. Before submitting a pull request:
+Contributions are welcome. Before submitting a pull request, please read the [Contributing Guide](docs/CONTRIBUTING.md).
 
 1. Use C++20 consistently.
 2. Keep public headers in `include/volt/`.
